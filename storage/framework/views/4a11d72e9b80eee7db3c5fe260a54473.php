@@ -1,0 +1,3 @@
+<svg class="inline flex-shrink-0 w-5 h-5 size-3" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true" data-slot="icon">
+  <path stroke-linecap="round" stroke-linejoin="round" d="m4.5 15.75 7.5-7.5 7.5 7.5"/>
+</svg><?php /**PATH C:\laragon\www\BANK-SAMPAH-NEW\storage\framework\views/c493f2e64be41cdfb5bc2d6850ff0d14.blade.php ENDPATH**/ ?>

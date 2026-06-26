@@ -1,0 +1,20 @@
+[2026-06-26 07:22:28] local.ERROR: Uncaught SyntaxError: Failed to execute 'replaceWith' on 'Element': Identifier 'rawMonthsData' has already been declared http://127.0.0.1:8000/admin 1 1 SyntaxError Failed to execute 'replaceWith' on 'Element': Identifier 'rawMonthsData' has already been declared SyntaxError: Identifier 'rawMonthsData' has already been declared
+    at swapCurrentPageWithNewHtml (http://127.0.0.1:8000/livewire-f6f6ff74/livewire.js?id=6b3709b1:12785:19)
+    at http://127.0.0.1:8000/livewire-f6f6ff74/livewire.js?id=6b3709b1:12988:11
+    at preventAlpineFromPickingUpDomChanges (http://127.0.0.1:8000/livewire-f6f6ff74/livewire.js?id=6b3709b1:13075:5)
+    at http://127.0.0.1:8000/livewire-f6f6ff74/livewire.js?id=6b3709b1:12978:9
+    at prefetches.<computed>.whenFinished (http://127.0.0.1:8000/livewire-f6f6ff74/livewire.js?id=6b3709b1:12513:9)
+    at storeThePrefetchedHtmlForWhenALinkIsClicked (http://127.0.0.1:8000/livewire-f6f6ff74/livewire.js?id=6b3709b1:12497:11)
+    at http://127.0.0.1:8000/livewire-f6f6ff74/livewire.js?id=6b3709b1:12952:11
+    at http://127.0.0.1:8000/livewire-f6f6ff74/livewire.js?id=6b3709b1:12486:7
+    at sendNavigateRequest (http://127.0.0.1:8000/livewire-f6f6ff74/livewire.js?id=6b3709b1:5655:7) {"url":"http://127.0.0.1:8000/admin","user_agent":"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36 Edg/149.0.0.0","timestamp":"2026-06-26T07:22:27.984Z"} 
+[2026-06-26 07:22:28] local.ERROR: Uncaught SyntaxError: Failed to execute 'replaceWith' on 'Element': Identifier 'rawMonthsData' has already been declared http://127.0.0.1:8000/admin 1 1 SyntaxError Failed to execute 'replaceWith' on 'Element': Identifier 'rawMonthsData' has already been declared SyntaxError: Identifier 'rawMonthsData' has already been declared
+    at swapCurrentPageWithNewHtml (http://127.0.0.1:8000/livewire-f6f6ff74/livewire.js?id=6b3709b1:12785:19)
+    at http://127.0.0.1:8000/livewire-f6f6ff74/livewire.js?id=6b3709b1:12988:11
+    at preventAlpineFromPickingUpDomChanges (http://127.0.0.1:8000/livewire-f6f6ff74/livewire.js?id=6b3709b1:13075:5)
+    at http://127.0.0.1:8000/livewire-f6f6ff74/livewire.js?id=6b3709b1:12978:9
+    at prefetches.<computed>.whenFinished (http://127.0.0.1:8000/livewire-f6f6ff74/livewire.js?id=6b3709b1:12513:9)
+    at storeThePrefetchedHtmlForWhenALinkIsClicked (http://127.0.0.1:8000/livewire-f6f6ff74/livewire.js?id=6b3709b1:12497:11)
+    at http://127.0.0.1:8000/livewire-f6f6ff74/livewire.js?id=6b3709b1:12952:11
+    at http://127.0.0.1:8000/livewire-f6f6ff74/livewire.js?id=6b3709b1:12486:7
+    at sendNavigateRequest (http://127.0.0.1:8000/livewire-f6f6ff74/livewire.js?id=6b3709b1:5655:7) {"url":"http://127.0.0.1:8000/admin","user_agent":"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36 Edg/149.0.0.0","timestamp":"2026-06-26T07:22:27.985Z"} 
