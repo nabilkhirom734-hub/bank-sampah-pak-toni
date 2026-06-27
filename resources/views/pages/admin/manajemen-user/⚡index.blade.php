@@ -2,6 +2,12 @@
 
 use App\Enums\UserRole;
 use App\Models\User;
+use App\Models\KoperasiAnggota;
+use App\Models\MemberCodeCounter;
+use App\Models\KoperasiSetting;
+use App\Models\KoperasiSimpananSaldo;
+use App\Models\KoperasiSimpananTransaksi;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Livewire\Attributes\Computed;
@@ -27,6 +33,7 @@ new #[Title('Manajemen User')] class extends Component {
     // Form fields
     public string $name = '';
     public string $email = '';
+    public string $nik = ''; // Field baru untuk NIK
     public string $phone = '';
     public string $address = '';
     public string $password = '';
@@ -57,13 +64,18 @@ new #[Title('Manajemen User')] class extends Component {
     public function userList()
     {
         return User::query()
+            ->with('koperasiAnggota')
             ->when($this->search !== '', function ($q) {
                 $like = '%'.$this->search.'%';
                 $q->where(function ($q) use ($like): void {
                     $q->where('name', 'like', $like)
                       ->orWhere('email', 'like', $like)
                       ->orWhere('phone', 'like', $like)
-                      ->orWhere('member_code', 'like', $like);
+                      ->orWhere('nik', 'like', $like)
+                      ->orWhere('member_code', 'like', $like)
+                      ->orWhereHas('koperasiAnggota', function($q2) use ($like) {
+                          $q2->where('nomor_anggota', 'like', $like);
+                      });
                 });
             })
             ->when($this->roleFilter !== '', fn ($q) => $q->whereJsonContains('roles', $this->roleFilter))
@@ -97,6 +109,7 @@ new #[Title('Manajemen User')] class extends Component {
         $this->editingId = $user->id;
         $this->name = $user->name;
         $this->email = $user->email;
+        $this->nik = (string) ($user->nik ?? '');
         $this->phone = (string) ($user->phone ?? '');
         $this->address = (string) ($user->address ?? '');
         $this->password = '';
@@ -110,6 +123,7 @@ new #[Title('Manajemen User')] class extends Component {
         $rules = [
             'name' => 'required|string|max:255',
             'email' => 'required|email|unique:users,email'.($this->editingId ? ','.$this->editingId : ''),
+            'nik' => 'required|string|size:16|unique:users,nik'.($this->editingId ? ','.$this->editingId : ''),
             'phone' => 'nullable|string|max:30',
             'address' => 'nullable|string|max:500',
             'selectedRoles' => 'required|array|min:1',
@@ -125,31 +139,95 @@ new #[Title('Manajemen User')] class extends Component {
         $this->validate($rules, [
             'selectedRoles.required' => 'Pilih minimal satu role.',
             'selectedRoles.min' => 'Pilih minimal satu role.',
+            'nik.required' => 'NIK wajib diisi.',
+            'nik.size' => 'NIK harus 16 digit.',
+            'nik.unique' => 'NIK sudah digunakan.',
         ]);
 
-        $data = [
-            'name' => $this->name,
-            'email' => $this->email,
-            'phone' => $this->phone ?: null,
-            'address' => $this->address ?: null,
-            'roles' => array_values($this->selectedRoles),
-        ];
+        DB::transaction(function () {
+            $data = [
+                'name' => $this->name,
+                'email' => $this->email,
+                'nik' => $this->nik,
+                'phone' => $this->phone ?: null,
+                'address' => $this->address ?: null,
+                'roles' => array_values($this->selectedRoles),
+            ];
 
-        if ($this->password) {
-            $data['password'] = $this->password;
-        }
+            if ($this->password) {
+                $data['password'] = $this->password;
+            }
 
-        if ($this->editingId) {
-            $user = User::findOrFail($this->editingId);
-            $user->update($data);
-            $this->success('User berhasil diperbarui.');
-        } else {
-            $data['password'] = $this->password;
-            $user = User::create($data);
-            // email_verified_at not in fillable — set directly after create
-            $user->forceFill(['email_verified_at' => now()])->save();
-            $this->success('User berhasil dibuat.');
-        }
+            if ($this->editingId) {
+                $user = User::findOrFail($this->editingId);
+                $user->update($data);
+                $message = 'User berhasil diperbarui dan disinkronisasi.';
+            } else {
+                $user = User::create($data);
+                $user->forceFill(['email_verified_at' => now()])->save();
+                $message = 'User berhasil dibuat dan disinkronisasi.';
+            }
+
+            // ==========================================
+            // AUTO-SINKRONISASI NASABAH BANK SAMPAH
+            // ==========================================
+            if (in_array(UserRole::Nasabah->value, $this->selectedRoles)) {
+                // Generate member_code di tabel users jika belum punya
+                if (empty($user->member_code)) {
+                    $user->update([
+                        'member_code' => MemberCodeCounter::generate('BS', 3),
+                        'is_member' => true,
+                        'member_joined_at' => now(),
+                    ]);
+                }
+            }
+
+            // ==========================================
+            // AUTO-SINKRONISASI KOPERASI
+            // ==========================================
+            if (in_array(UserRole::Koperasi->value, $this->selectedRoles)) {
+                if (! $user->koperasiAnggota()->exists()) {
+                    // Buat Data Anggota
+                    $anggota = KoperasiAnggota::create([
+                        'user_id' => $user->id,
+                        'nomor_anggota' => MemberCodeCounter::generate('KP', 3),
+                        'nama' => $user->name,
+                        'no_ktp' => $this->nik, // Simpan NIK juga di tabel koperasi jika dibutuhkan
+                        'no_telepon' => $user->phone,
+                        'alamat' => $user->address,
+                        'status' => 'aktif',
+                        'tanggal_bergabung' => now(),
+                    ]);
+
+                    // Saldo Awal Koperasi (Opsional, mengikuti logika Register Fortify)
+                    $setting = KoperasiSetting::current();
+                    $nominalPokok = $setting->nominal_simpanan_pokok ?? 0;
+
+                    if ($nominalPokok > 0) {
+                        KoperasiSimpananSaldo::create([
+                            'koperasi_anggota_id' => $anggota->id,
+                            'jenis_simpanan' => 'pokok',
+                            'saldo' => $nominalPokok,
+                        ]);
+
+                        KoperasiSimpananTransaksi::create([
+                            'nomor_transaksi' => 'SIM-PK-' . date('YmdHis') . $anggota->id,
+                            'koperasi_anggota_id' => $anggota->id,
+                            'jenis_simpanan' => 'pokok',
+                            'tipe' => 'setor',
+                            'jumlah' => $nominalPokok,
+                            'saldo_sebelum' => 0,
+                            'saldo_sesudah' => $nominalPokok,
+                            'keterangan' => 'Setoran Simpanan Pokok (Integrasi Admin)',
+                            'tanggal_transaksi' => now(),
+                            'user_id' => auth()->id(), // Dicatat atas nama admin yang mengedit
+                        ]);
+                    }
+                }
+            }
+
+            $this->success($message);
+        });
 
         $this->formModal = false;
         $this->resetForm();
@@ -183,7 +261,7 @@ new #[Title('Manajemen User')] class extends Component {
 
     private function resetForm(): void
     {
-        $this->reset(['editingId', 'name', 'email', 'phone', 'address', 'password', 'selectedRoles']);
+        $this->reset(['editingId', 'name', 'email', 'nik', 'phone', 'address', 'password', 'selectedRoles']);
         $this->resetErrorBag();
     }
 }; ?>
@@ -191,7 +269,7 @@ new #[Title('Manajemen User')] class extends Component {
 <section class="w-full space-y-4">
     <x-mary-header
         title="{{ __('Manajemen User') }}"
-        subtitle="{{ __('Kelola semua akun pengguna, role, dan hak akses.') }}"
+        subtitle="{{ __('Kelola semua akun pengguna, role, dan integrasi keanggotaan otomatis.') }}"
         separator
         progress-indicator>
         <x-slot:actions>
@@ -208,7 +286,7 @@ new #[Title('Manajemen User')] class extends Component {
         <x-mary-input
             wire:model.live.debounce.300="search"
             icon="o-magnifying-glass"
-            placeholder="{{ __('Cari nama, email, telepon...') }}"
+            placeholder="{{ __('Cari nama, email, NIK, telepon...') }}"
             class="flex-1" />
         <select wire:model.live="roleFilter" class="select select-bordered bg-white text-sm min-w-[160px]">
             @foreach($this->roleOptions as $opt)
@@ -226,12 +304,13 @@ new #[Title('Manajemen User')] class extends Component {
                         <th class="w-8">#</th>
                         <th>
                             <button wire:click="sortField('name')" class="flex items-center gap-1 hover:text-primary font-semibold">
-                                Nama
+                                Nama Lengkap
                                 @if($sortBy === 'name')
                                     <x-mary-icon name="{{ $sortDirection === 'asc' ? 'o-chevron-up' : 'o-chevron-down' }}" class="size-3" />
                                 @endif
                             </button>
                         </th>
+                        <th>NIK</th>
                         <th>
                             <button wire:click="sortField('email')" class="flex items-center gap-1 hover:text-primary font-semibold">
                                 Email
@@ -240,8 +319,7 @@ new #[Title('Manajemen User')] class extends Component {
                                 @endif
                             </button>
                         </th>
-                        <th>Telepon</th>
-                        <th>Role</th>
+                        <th>Role & Integrasi</th>
                         <th>Status</th>
                         <th class="text-right">Aksi</th>
                     </tr>
@@ -249,15 +327,30 @@ new #[Title('Manajemen User')] class extends Component {
                 <tbody>
                     @forelse($this->userList as $user)
                         <tr class="hover border-b border-base-200">
-                            <td class="text-xs text-base-content/40 font-mono">{{ $user->member_code ?? '—' }}</td>
+                            <td class="text-xs text-base-content/40 font-mono">
+                                {{-- Tampilkan Member Code Bank Sampah jika ada --}}
+                                @if($user->member_code)
+                                    <div class="text-info font-semibold" title="Bank Sampah">{{ $user->member_code }}</div>
+                                @endif
+                                
+                                {{-- Tampilkan Nomor Anggota Koperasi jika ada --}}
+                                @if($user->koperasiAnggota?->nomor_anggota)
+                                    <div class="text-success font-semibold mt-0.5" title="Koperasi">{{ $user->koperasiAnggota->nomor_anggota }}</div>
+                                @endif
+                                
+                                {{-- Tampilkan strip jika keduanya kosong --}}
+                                @if(empty($user->member_code) && empty($user->koperasiAnggota?->nomor_anggota))
+                                    —
+                                @endif
+                            </td>
                             <td class="font-medium text-sm">{{ $user->name }}</td>
+                            <td class="text-sm font-mono text-base-content/70">{{ $user->nik ?? '—' }}</td>
                             <td class="text-sm text-base-content/70">
                                 {{ $user->email }}
                                 @if($user->email_verified_at)
                                     <x-mary-icon name="o-check-badge" class="size-3.5 text-success inline ml-1" title="Email terverifikasi" />
                                 @endif
                             </td>
-                            <td class="text-sm text-base-content/70">{{ $user->phone ?? '—' }}</td>
                             <td>
                                 <div class="flex flex-wrap gap-1">
                                     @foreach($user->roles ?? [] as $role)
@@ -276,7 +369,7 @@ new #[Title('Manajemen User')] class extends Component {
                             </td>
                             <td>
                                 @if($user->email_verified_at)
-                                    <span class="badge badge-sm badge-success badge-soft">Aktif</span>
+                                    <span class="badge badge-sm badge-success badge-soft">Terverifikasi</span>
                                 @else
                                     <span class="badge badge-sm badge-ghost">Belum verifikasi</span>
                                 @endif
@@ -322,7 +415,12 @@ new #[Title('Manajemen User')] class extends Component {
         <form id="form-user" wire:submit="save">
             <div class="space-y-4">
                 <x-mary-input wire:model="name" label="Nama Lengkap" placeholder="Masukkan nama lengkap" required />
-                <x-mary-input wire:model="email" label="Email" type="email" placeholder="contoh@email.com" required />
+                
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <x-mary-input wire:model="email" label="Email" type="email" placeholder="contoh@email.com" required />
+                    <x-mary-input wire:model="nik" label="NIK KTP" placeholder="16 Digit NIK" required maxlength="16" />
+                </div>
+                
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <x-mary-input wire:model="phone" label="Telepon" placeholder="08xxx" />
                     <x-mary-input
@@ -332,12 +430,13 @@ new #[Title('Manajemen User')] class extends Component {
                         placeholder="{{ $editingId ? 'Kosongkan jika tidak diubah' : 'Min. 8 karakter' }}"
                         :required="! $editingId" />
                 </div>
+                
                 <x-mary-textarea wire:model="address" label="Alamat" placeholder="Alamat lengkap" rows="2" />
 
                 {{-- Role selector --}}
                 <div>
                     <label class="block text-sm font-semibold text-base-content mb-2">
-                        Role <span class="text-error">*</span>
+                        Role & Integrasi <span class="text-error">*</span>
                     </label>
                     <div class="grid grid-cols-2 gap-2">
                         @foreach([UserRole::Nasabah, UserRole::Koperasi, UserRole::Admin, UserRole::Owner] as $role)
@@ -359,8 +458,8 @@ new #[Title('Manajemen User')] class extends Component {
                                 $desc = match($role->value) {
                                     'admin' => 'Akses penuh sistem',
                                     'owner' => 'Akses pemilik',
-                                    'nasabah' => 'Nabung sampah',
-                                    'koperasi' => 'Anggota koperasi',
+                                    'nasabah' => 'Otomatis buat profil BS',
+                                    'koperasi' => 'Otomatis buat anggota KP',
                                     default => '',
                                 };
                             @endphp
@@ -389,7 +488,7 @@ new #[Title('Manajemen User')] class extends Component {
         <x-slot:actions>
             <x-mary-button label="Batal" class="btn-ghost" wire:click="$set('formModal', false)" />
             <x-mary-button
-                :label="$editingId ? __('Perbarui') : __('Buat User')"
+                :label="$editingId ? __('Perbarui & Sinkronisasi') : __('Buat & Sinkronisasi')"
                 icon="o-check"
                 class="btn-primary"
                 type="submit"
@@ -400,7 +499,7 @@ new #[Title('Manajemen User')] class extends Component {
 
     {{-- Delete Confirm Modal --}}
     <x-mary-modal wire:model="deleteModal" title="Hapus User" class="backdrop-blur-sm" box-class="max-w-sm">
-        <p class="text-sm text-base-content/70">User ini akan dihapus permanen. Transaksi terkait tetap tersimpan.</p>
+        <p class="text-sm text-base-content/70">User ini akan dihapus permanen. Data koperasi dan transaksi terkait mungkin tetap tersimpan atau ikut terhapus sesuai konfigurasi database (Cascade).</p>
         <x-slot:actions>
             <x-mary-button label="Batal" class="btn-ghost" wire:click="$set('deleteModal', false)" />
             <x-mary-button label="Hapus" icon="o-trash" class="btn-error" wire:click="delete" wire:loading.attr="disabled" />

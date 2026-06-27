@@ -7,8 +7,8 @@
     use Illuminate\Support\Facades\DB;
 
     // ── 1. KONTROL NASABAH & SALDO UTAMA ──
-    $nasabahCount  = User::nasabah()->count();
-    $memberCount   = User::nasabah()->where('is_member', true)->count();
+    $nasabahCount  = User::query()->nasabah()->count();
+    $memberCount   = User::query()->nasabah()->where('is_member', true)->count();
     $totalTertahan = (float) Balance::sum('saldo_tertahan');
     $totalTersedia = (float) Balance::sum('saldo_tersedia');
     $totalSaldo    = $totalTertahan + $totalTersedia;
@@ -86,7 +86,7 @@
     $topNasabahSedekahs = SedekahTransaction::groupBy('user_id')
         ->selectRaw('user_id, SUM(total_weight) as total_wgt')->pluck('total_wgt', 'user_id');
 
-    $topNasabahData = User::nasabah()->get()->map(function ($user) use ($topNasabahSavings, $topNasabahSedekahs) {
+    $topNasabahData = User::query()->nasabah()->get()->map(function ($user) use ($topNasabahSavings, $topNasabahSedekahs) {
         return [
             'name'  => $user->name,
             'total' => round((float)$topNasabahSavings->get($user->id, 0) + (float)$topNasabahSedekahs->get($user->id, 0), 2),

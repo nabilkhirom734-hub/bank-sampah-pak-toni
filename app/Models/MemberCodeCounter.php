@@ -56,29 +56,15 @@ class MemberCodeCounter extends Model
                         ->lockForUpdate()
                         ->first();
 
+                    $existingMax = static::resolveExistingLastNumber($prefix);
+
                     if (! $counter) {
-                        // First time for this prefix — create with last_number = 1.
-                        // Use insert + lock to avoid a race between two creators;
-                        // the unique(prefix) constraint makes only one win.
-                        try {
-                            $counter = static::create([
-                                'prefix' => $prefix,
-                                'last_number' => 1,
-                            ]);
-                        } catch (QueryException $e) {
-                            // Another process created it first; re-fetch under lock.
-                            $counter = static::where('prefix', $prefix)
-                                ->lockForUpdate()
-                                ->first();
-
-                            if (! $counter) {
-                                throw $e;
-                            }
-
-                            $counter->last_number += 1;
-                            $counter->save();
-                        }
+                        $counter = static::create([
+                            'prefix' => $prefix,
+                            'last_number' => max(1, $existingMax + 1),
+                        ]);
                     } else {
+                        $counter->last_number = max($counter->last_number, $existingMax);
                         $counter->last_number += 1;
                         $counter->save();
                     }
@@ -99,5 +85,26 @@ class MemberCodeCounter extends Model
 
         // Unreachable: the loop always returns or throws above.
         throw new RuntimeException("Gagal membuat member code untuk prefix '{$prefix}'.");
+    }
+
+    private static function resolveExistingLastNumber(string $prefix): int
+    {
+        return match ($prefix) {
+            'KP' => static::maxExistingSuffix('koperasi_anggota', 'nomor_anggota', $prefix),
+            'BS' => static::maxExistingSuffix('users', 'member_code', $prefix),
+            default => 0,
+        };
+    }
+
+    private static function maxExistingSuffix(string $table, string $column, string $prefix): int
+    {
+        $suffixStart = strlen($prefix) + 1;
+
+        $max = DB::table($table)
+            ->where($column, 'like', "{$prefix}%")
+            ->selectRaw("MAX(CAST(SUBSTRING($column, {$suffixStart}) AS UNSIGNED)) as max_number")
+            ->value('max_number');
+
+        return is_numeric($max) ? (int) $max : 0;
     }
 }

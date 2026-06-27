@@ -1,6 +1,12 @@
 <?php
 use App\Enums\UserRole;
 use App\Models\User;
+use App\Models\KoperasiAnggota;
+use App\Models\MemberCodeCounter;
+use App\Models\KoperasiSetting;
+use App\Models\KoperasiSimpananSaldo;
+use App\Models\KoperasiSimpananTransaksi;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Livewire\Attributes\Computed;
@@ -13,7 +19,7 @@ use Mary\Traits\Toast;
 <section class="w-full space-y-4">
     <?php if (isset($component)) { $__componentOriginal6f99ffca722ef3c8789c4087c5ac9f0d = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginal6f99ffca722ef3c8789c4087c5ac9f0d = $attributes; } ?>
-<?php $component = Mary\View\Components\Header::resolve(['title' => ''.e(__('Manajemen User')).'','subtitle' => ''.e(__('Kelola semua akun pengguna, role, dan hak akses.')).'','separator' => true,'progressIndicator' => true] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
+<?php $component = Mary\View\Components\Header::resolve(['title' => ''.e(__('Manajemen User')).'','subtitle' => ''.e(__('Kelola semua akun pengguna, role, dan integrasi keanggotaan otomatis.')).'','separator' => true,'progressIndicator' => true] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
 <?php $component->withName('mary-header'); ?>
 <?php if ($component->shouldRender()): ?>
 <?php $__env->startComponent($component->resolveView(), $component->data()); ?>
@@ -69,7 +75,7 @@ use Mary\Traits\Toast;
 <?php if (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag): ?>
 <?php $attributes = $attributes->except(\Mary\View\Components\Input::ignoredParameterNames()); ?>
 <?php endif; ?>
-<?php $component->withAttributes(['wire:model.live.debounce.300' => 'search','placeholder' => ''.e(__('Cari nama, email, telepon...')).'','class' => 'flex-1']); ?>
+<?php $component->withAttributes(['wire:model.live.debounce.300' => 'search','placeholder' => ''.e(__('Cari nama, email, NIK, telepon...')).'','class' => 'flex-1']); ?>
 <?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::processComponentKey($component); ?>
 
 <?php echo $__env->renderComponent(); ?>
@@ -109,7 +115,7 @@ use Mary\Traits\Toast;
                         <th class="w-8">#</th>
                         <th>
                             <button wire:click="sortField('name')" class="flex items-center gap-1 hover:text-primary font-semibold">
-                                Nama
+                                Nama Lengkap
                                 <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php endif; ?><?php if($sortBy === 'name'): ?>
                                     <?php if (isset($component)) { $__componentOriginalce0070e6ae017cca68172d0230e44821 = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginalce0070e6ae017cca68172d0230e44821 = $attributes; } ?>
@@ -136,6 +142,7 @@ use Mary\Traits\Toast;
                                 <?php endif; ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php endif; ?>
                             </button>
                         </th>
+                        <th>NIK</th>
                         <th>
                             <button wire:click="sortField('email')" class="flex items-center gap-1 hover:text-primary font-semibold">
                                 Email
@@ -165,8 +172,7 @@ use Mary\Traits\Toast;
                                 <?php endif; ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php endif; ?>
                             </button>
                         </th>
-                        <th>Telepon</th>
-                        <th>Role</th>
+                        <th>Role & Integrasi</th>
                         <th>Status</th>
                         <th class="text-right">Aksi</th>
                     </tr>
@@ -174,8 +180,24 @@ use Mary\Traits\Toast;
                 <tbody>
                     <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::openLoop(); ?><?php endif; ?><?php $__empty_1 = true; $__currentLoopData = $this->userList; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $user): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); $__empty_1 = false; ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::startLoopIteration(); ?><?php endif; ?>
                         <tr class="hover border-b border-base-200">
-                            <td class="text-xs text-base-content/40 font-mono"><?php echo e($user->member_code ?? '—'); ?></td>
+                            <td class="text-xs text-base-content/40 font-mono">
+                                
+                                <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php endif; ?><?php if($user->member_code): ?>
+                                    <div class="text-info font-semibold" title="Bank Sampah"><?php echo e($user->member_code); ?></div>
+                                <?php endif; ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php endif; ?>
+                                
+                                
+                                <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php endif; ?><?php if($user->koperasiAnggota?->nomor_anggota): ?>
+                                    <div class="text-success font-semibold mt-0.5" title="Koperasi"><?php echo e($user->koperasiAnggota->nomor_anggota); ?></div>
+                                <?php endif; ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php endif; ?>
+                                
+                                
+                                <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php endif; ?><?php if(empty($user->member_code) && empty($user->koperasiAnggota?->nomor_anggota)): ?>
+                                    —
+                                <?php endif; ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php endif; ?>
+                            </td>
                             <td class="font-medium text-sm"><?php echo e($user->name); ?></td>
+                            <td class="text-sm font-mono text-base-content/70"><?php echo e($user->nik ?? '—'); ?></td>
                             <td class="text-sm text-base-content/70">
                                 <?php echo e($user->email); ?>
 
@@ -204,7 +226,6 @@ use Mary\Traits\Toast;
 <?php endif; ?>
                                 <?php endif; ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php endif; ?>
                             </td>
-                            <td class="text-sm text-base-content/70"><?php echo e($user->phone ?? '—'); ?></td>
                             <td>
                                 <div class="flex flex-wrap gap-1">
                                     <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::openLoop(); ?><?php endif; ?><?php $__currentLoopData = $user->roles ?? []; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $role): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::startLoopIteration(); ?><?php endif; ?>
@@ -223,7 +244,7 @@ use Mary\Traits\Toast;
                             </td>
                             <td>
                                 <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php endif; ?><?php if($user->email_verified_at): ?>
-                                    <span class="badge badge-sm badge-success badge-soft">Aktif</span>
+                                    <span class="badge badge-sm badge-success badge-soft">Terverifikasi</span>
                                 <?php else: ?>
                                     <span class="badge badge-sm badge-ghost">Belum verifikasi</span>
                                 <?php endif; ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php endif; ?>
@@ -366,7 +387,9 @@ use Mary\Traits\Toast;
 <?php $component = $__componentOriginalf51438a7488970badd535e5f203e0c1b; ?>
 <?php unset($__componentOriginalf51438a7488970badd535e5f203e0c1b); ?>
 <?php endif; ?>
-                <?php if (isset($component)) { $__componentOriginalf51438a7488970badd535e5f203e0c1b = $component; } ?>
+                
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <?php if (isset($component)) { $__componentOriginalf51438a7488970badd535e5f203e0c1b = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginalf51438a7488970badd535e5f203e0c1b = $attributes; } ?>
 <?php $component = Mary\View\Components\Input::resolve(['label' => 'Email'] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
 <?php $component->withName('mary-input'); ?>
@@ -388,6 +411,30 @@ use Mary\Traits\Toast;
 <?php $component = $__componentOriginalf51438a7488970badd535e5f203e0c1b; ?>
 <?php unset($__componentOriginalf51438a7488970badd535e5f203e0c1b); ?>
 <?php endif; ?>
+                    <?php if (isset($component)) { $__componentOriginalf51438a7488970badd535e5f203e0c1b = $component; } ?>
+<?php if (isset($attributes)) { $__attributesOriginalf51438a7488970badd535e5f203e0c1b = $attributes; } ?>
+<?php $component = Mary\View\Components\Input::resolve(['label' => 'NIK KTP'] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
+<?php $component->withName('mary-input'); ?>
+<?php if ($component->shouldRender()): ?>
+<?php $__env->startComponent($component->resolveView(), $component->data()); ?>
+<?php if (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag): ?>
+<?php $attributes = $attributes->except(\Mary\View\Components\Input::ignoredParameterNames()); ?>
+<?php endif; ?>
+<?php $component->withAttributes(['wire:model' => 'nik','placeholder' => '16 Digit NIK','required' => true,'maxlength' => '16']); ?>
+<?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::processComponentKey($component); ?>
+
+<?php echo $__env->renderComponent(); ?>
+<?php endif; ?>
+<?php if (isset($__attributesOriginalf51438a7488970badd535e5f203e0c1b)): ?>
+<?php $attributes = $__attributesOriginalf51438a7488970badd535e5f203e0c1b; ?>
+<?php unset($__attributesOriginalf51438a7488970badd535e5f203e0c1b); ?>
+<?php endif; ?>
+<?php if (isset($__componentOriginalf51438a7488970badd535e5f203e0c1b)): ?>
+<?php $component = $__componentOriginalf51438a7488970badd535e5f203e0c1b; ?>
+<?php unset($__componentOriginalf51438a7488970badd535e5f203e0c1b); ?>
+<?php endif; ?>
+                </div>
+                
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <?php if (isset($component)) { $__componentOriginalf51438a7488970badd535e5f203e0c1b = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginalf51438a7488970badd535e5f203e0c1b = $attributes; } ?>
@@ -434,6 +481,7 @@ use Mary\Traits\Toast;
 <?php unset($__componentOriginalf51438a7488970badd535e5f203e0c1b); ?>
 <?php endif; ?>
                 </div>
+                
                 <?php if (isset($component)) { $__componentOriginaleda28cbc945270b2059ee861cf34a6bc = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginaleda28cbc945270b2059ee861cf34a6bc = $attributes; } ?>
 <?php $component = Mary\View\Components\Textarea::resolve(['label' => 'Alamat'] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
@@ -460,7 +508,7 @@ use Mary\Traits\Toast;
                 
                 <div>
                     <label class="block text-sm font-semibold text-base-content mb-2">
-                        Role <span class="text-error">*</span>
+                        Role & Integrasi <span class="text-error">*</span>
                     </label>
                     <div class="grid grid-cols-2 gap-2">
                         <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::openLoop(); ?><?php endif; ?><?php $__currentLoopData = [UserRole::Nasabah, UserRole::Koperasi, UserRole::Admin, UserRole::Owner]; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $role): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::startLoopIteration(); ?><?php endif; ?>
@@ -482,8 +530,8 @@ use Mary\Traits\Toast;
                                 $desc = match($role->value) {
                                     'admin' => 'Akses penuh sistem',
                                     'owner' => 'Akses pemilik',
-                                    'nasabah' => 'Nabung sampah',
-                                    'koperasi' => 'Anggota koperasi',
+                                    'nasabah' => 'Otomatis buat profil BS',
+                                    'koperasi' => 'Otomatis buat anggota KP',
                                     default => '',
                                 };
                             ?>
@@ -548,7 +596,7 @@ unset($__errorArgs, $__bag); ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendB
 <?php endif; ?>
             <?php if (isset($component)) { $__componentOriginal602b228a887fab12f0012a3179e5b533 = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginal602b228a887fab12f0012a3179e5b533 = $attributes; } ?>
-<?php $component = Mary\View\Components\Button::resolve(['label' => $editingId ? __('Perbarui') : __('Buat User'),'icon' => 'o-check'] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
+<?php $component = Mary\View\Components\Button::resolve(['label' => $editingId ? __('Perbarui & Sinkronisasi') : __('Buat & Sinkronisasi'),'icon' => 'o-check'] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
 <?php $component->withName('mary-button'); ?>
 <?php if ($component->shouldRender()): ?>
 <?php $__env->startComponent($component->resolveView(), $component->data()); ?>
@@ -593,7 +641,7 @@ unset($__errorArgs, $__bag); ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendB
 <?php $component->withAttributes(['wire:model' => 'deleteModal','class' => 'backdrop-blur-sm']); ?>
 <?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::processComponentKey($component); ?>
 
-        <p class="text-sm text-base-content/70">User ini akan dihapus permanen. Transaksi terkait tetap tersimpan.</p>
+        <p class="text-sm text-base-content/70">User ini akan dihapus permanen. Data koperasi dan transaksi terkait mungkin tetap tersimpan atau ikut terhapus sesuai konfigurasi database (Cascade).</p>
          <?php $__env->slot('actions', null, []); ?> 
             <?php if (isset($component)) { $__componentOriginal602b228a887fab12f0012a3179e5b533 = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginal602b228a887fab12f0012a3179e5b533 = $attributes; } ?>

@@ -20,7 +20,8 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Str;
 
-#[Fillable(['name', 'email', 'password', 'roles', 'phone', 'address', 'is_member', 'member_joined_at'])]
+// 1. PERBAIKAN: Tambahkan 'nik' ke dalam Fillable agar bisa disimpan saat Register/Edit
+#[Fillable(['name', 'email', 'password', 'nik', 'roles', 'phone', 'address', 'is_member', 'member_joined_at'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable implements MustVerifyEmail
 {
@@ -88,10 +89,24 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->isAdmin() || $this->isOwner();
     }
 
+    // ==========================================
+    // RELASI KE SISTEM TERINTEGRASI
+    // ==========================================
+
     public function koperasiAnggota(): HasOne
     {
         return $this->hasOne(KoperasiAnggota::class);
     }
+
+    // 2. PERBAIKAN: Tambahkan relasi ke Nasabah (Bank Sampah)
+    public function nasabah(): HasOne
+    {
+        return $this->hasOne(Nasabah::class); // Pastikan Anda memiliki class Model Nasabah
+    }
+
+    // ==========================================
+    // RELASI LAINNYA
+    // ==========================================
 
     public function balance(): HasOne
     {

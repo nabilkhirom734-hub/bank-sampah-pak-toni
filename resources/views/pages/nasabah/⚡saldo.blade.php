@@ -18,19 +18,6 @@ new #[Title('Saldo')] class extends Component {
     }
 
     #[Computed]
-    public function headers(): array
-    {
-        return [
-            ['key' => 'created_at_label', 'label' => __('Tanggal'), 'sortable' => false],
-            ['key' => 'bucket_label', 'label' => __('Bucket'), 'sortable' => false],
-            ['key' => 'type_label', 'label' => __('Jenis'), 'sortable' => false],
-            ['key' => 'amount_label', 'label' => __('Jumlah'), 'sortable' => false],
-            ['key' => 'balance_after_label', 'label' => __('Saldo Setelah'), 'class' => 'hidden md:table-cell', 'sortable' => false],
-            ['key' => 'description', 'label' => __('Keterangan'), 'class' => 'hidden lg:table-cell', 'sortable' => false],
-        ];
-    }
-
-    #[Computed]
     public function histories()
     {
         return BalanceHistory::query()
@@ -46,100 +33,119 @@ new #[Title('Saldo')] class extends Component {
     {
         return Auth::user()->balance;
     }
-
-    public function bucketOptions(): array
-    {
-        return [
-            ['id' => 'tertahan', 'name' => __('Tertahan')],
-            ['id' => 'tersedia', 'name' => __('Tersedia')],
-        ];
-    }
 }; ?>
 
-<section class="w-full">
+<section class="w-full space-y-6">
     <x-mary-header
         title="{{ __('Saldo') }}"
         subtitle="{{ __('Rincian saldo dan pergerakannya.') }}"
         separator
-    >
-        <x-slot:middle class="!justify-end">
-            <x-mary-select
-                wire:model.live="bucket"
-                :options="$this->bucketOptions()"
-                option-label="name"
-                option-value="id"
-                placeholder="{{ __('Semua bucket') }}"
-                class="md:w-48"
-            />
-        </x-slot:middle>
-    </x-mary-header>
+    />
 
-    <div class="grid grid-cols-1 gap-4 md:grid-cols-2 mb-6">
-        <div class="card bg-base-100 border border-base-300">
-            <div class="card-body p-5">
-                <div class="flex items-center justify-between">
-                    <span class="text-sm text-base-content/60">{{ __('Saldo Tersedia') }}</span>
-                    <x-mary-icon name="o-banknotes" class="size-5 text-success" />
-                </div>
-                <div class="text-2xl font-bold text-success">
-                    Rp {{ number_format((float) ($this->balance->saldo_tersedia ?? 0), 2, ',', '.') }}
-                </div>
-                <div class="text-xs text-base-content/50">{{ __('Siap dicairkan') }}</div>
+    {{-- Kartu Saldo --}}
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="rounded-2xl bg-base-300/60 border border-base-content/10 p-5">
+            <div class="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-base-content/50 mb-3">
+                <x-mary-icon name="o-banknotes" class="size-4" />
+                {{ __('Saldo Tersedia') }}
             </div>
+            <div class="text-3xl font-black text-success">
+                Rp {{ number_format((float) ($this->balance->saldo_tersedia ?? 0), 0, ',', '.') }}
+            </div>
+            <div class="text-xs text-base-content/40 mt-1">{{ __('Siap dicairkan') }}</div>
         </div>
-        <div class="card bg-base-100 border border-base-300">
-            <div class="card-body p-5">
-                <div class="flex items-center justify-between">
-                    <span class="text-sm text-base-content/60">{{ __('Saldo Tertahan') }}</span>
-                    <x-mary-icon name="o-clock" class="size-5 text-warning" />
-                </div>
-                <div class="text-2xl font-bold text-warning">
-                    Rp {{ number_format((float) ($this->balance->saldo_tertahan ?? 0), 2, ',', '.') }}
-                </div>
-                <div class="text-xs text-base-content/50">{{ __('Menunggu release admin') }}</div>
+
+        <div class="rounded-2xl bg-base-300/60 border border-base-content/10 p-5">
+            <div class="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-base-content/50 mb-3">
+                <x-mary-icon name="o-clock" class="size-4" />
+                {{ __('Saldo Tertahan') }}
             </div>
+            <div class="text-3xl font-black text-warning">
+                Rp {{ number_format((float) ($this->balance->saldo_tertahan ?? 0), 0, ',', '.') }}
+            </div>
+            <div class="text-xs text-base-content/40 mt-1">{{ __('Menunggu release admin') }}</div>
         </div>
     </div>
 
-    <x-mary-table
-        :headers="$this->headers"
-        :rows="$this->histories"
-        with-pagination
-        striped
-    >
-        @scope('cell_created_at_label', $row)
-            {{ $row->created_at->format('d M Y H:i') }}
-        @endscope
+    {{-- Filter Bucket --}}
+    <div class="flex items-center gap-2">
+        <span class="text-sm text-base-content/50 font-medium mr-1">Filter:</span>
+        <button
+            wire:click="$set('bucket', '')"
+            class="px-4 py-1.5 rounded-lg text-sm font-semibold border transition-colors
+                {{ $bucket === '' ? 'bg-base-content text-base-100 border-base-content' : 'bg-transparent border-base-content/20 text-base-content/60 hover:border-base-content/40' }}"
+        >Semua</button>
+        <button
+            wire:click="$set('bucket', 'tersedia')"
+            class="px-4 py-1.5 rounded-lg text-sm font-semibold border transition-colors
+                {{ $bucket === 'tersedia' ? 'bg-base-content text-base-100 border-base-content' : 'bg-transparent border-base-content/20 text-base-content/60 hover:border-base-content/40' }}"
+        >Tersedia</button>
+        <button
+            wire:click="$set('bucket', 'tertahan')"
+            class="px-4 py-1.5 rounded-lg text-sm font-semibold border transition-colors
+                {{ $bucket === 'tertahan' ? 'bg-base-content text-base-100 border-base-content' : 'bg-transparent border-base-content/20 text-base-content/60 hover:border-base-content/40' }}"
+        >Tertahan</button>
+    </div>
 
-        @scope('cell_bucket_label', $row)
-            @if ($row->bucket === 'tertahan')
-                <x-mary-badge value="{{ __('Tertahan') }}" class="badge-warning badge-soft" />
-            @else
-                <x-mary-badge value="{{ __('Tersedia') }}" class="badge-success badge-soft" />
-            @endif
-        @endscope
+    {{-- Tabel --}}
+    <div class="rounded-2xl border border-base-content/10 overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+                <thead>
+                    <tr class="border-b border-base-content/10">
+                        <th class="px-5 py-4 text-left text-[10px] font-black uppercase tracking-widest text-base-content/40">Tanggal</th>
+                        <th class="px-4 py-4 text-left text-[10px] font-black uppercase tracking-widest text-base-content/40">Bucket</th>
+                        <th class="px-4 py-4 text-left text-[10px] font-black uppercase tracking-widest text-base-content/40">Jenis</th>
+                        <th class="px-4 py-4 text-right text-[10px] font-black uppercase tracking-widest text-base-content/40">Jumlah</th>
+                        <th class="px-4 py-4 text-right text-[10px] font-black uppercase tracking-widest text-base-content/40 hidden md:table-cell">Saldo Setelah</th>
+                        <th class="px-5 py-4 text-left text-[10px] font-black uppercase tracking-widest text-base-content/40 hidden lg:table-cell">Keterangan</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @forelse($this->histories as $row)
+                        <tr class="border-b border-base-content/5 hover:bg-base-content/5 transition-colors {{ $loop->even ? 'bg-base-content/[0.02]' : '' }}">
+                            <td class="px-5 py-5 font-semibold text-base-content/80 whitespace-nowrap">
+                                {{ $row->created_at->format('d M Y, H:i') }}
+                            </td>
+                            <td class="px-4 py-5">
+                                @if($row->bucket === 'tertahan')
+                                    <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold bg-warning/15 text-warning border border-warning/20">
+                                        Tertahan
+                                    </span>
+                                @else
+                                    <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold bg-success/15 text-success border border-success/20">
+                                        Tersedia
+                                    </span>
+                                @endif
+                            </td>
+                            <td class="px-4 py-5 text-base-content/60 capitalize">{{ $row->type }}</td>
+                            <td class="px-4 py-5 text-right tabular-nums font-bold whitespace-nowrap
+                                {{ (float)$row->amount > 0 ? 'text-success' : 'text-error' }}">
+                                {{ (float)$row->amount > 0 ? '+' : '' }}Rp {{ number_format((float)$row->amount, 0, ',', '.') }}
+                            </td>
+                            <td class="px-4 py-5 text-right tabular-nums text-base-content/60 whitespace-nowrap hidden md:table-cell">
+                                Rp {{ number_format((float)$row->balance_after, 0, ',', '.') }}
+                            </td>
+                            <td class="px-5 py-5 text-base-content/50 hidden lg:table-cell max-w-xs truncate" title="{{ $row->description }}">
+                                {{ $row->description ?? '—' }}
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="6" class="px-5 py-12 text-center text-base-content/40 text-sm">
+                                Belum ada riwayat saldo.
+                            </td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
 
-        @scope('cell_type_label', $row)
-            <span class="text-sm capitalize">{{ $row->type }}</span>
-        @endscope
-
-        @scope('cell_amount_label', $row)
-            <span @class([
-                'font-semibold',
-                'text-success' => (float) $row->amount > 0,
-                'text-error' => (float) $row->amount < 0,
-            ])>
-                {{ (float) $row->amount > 0 ? '+' : '' }}
-                Rp {{ number_format((float) $row->amount, 0, ',', '.') }}
-            </span>
-        @endscope
-
-        @scope('cell_balance_after_label', $row)
-            Rp {{ number_format((float) $row->balance_after, 0, ',', '.') }}
-        @endscope
-
-        @scope('cell_description', $row)
-            <span class="text-sm text-base-content/70">{{ $row->description ?? '—' }}</span>
-        @endscope
-    </x-mary-table>
+        {{-- Pagination --}}
+        @if($this->histories->hasPages())
+            <div class="px-5 py-4 border-t border-base-content/10">
+                {{ $this->histories->links() }}
+            </div>
+        @endif
+    </div>
 </section>

@@ -1,90 +1,120 @@
-<div class="w-full pb-10">
-    <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4">
-        <div>
-            <h1 class="text-3xl font-bold text-gray-800 tracking-tight">{{ __('Pinjaman Saya') }}</h1>
-            <p class="text-sm text-gray-500 mt-1">{{ __('Daftar pinjaman dan status angsuran Anda.') }}</p>
-        </div>
-    </div>
+<section class="w-full space-y-6">
+    <x-mary-header
+        title="{{ __('Pinjaman Saya') }}"
+        subtitle="{{ __('Daftar pinjaman dan riwayat angsuran Anda.') }}"
+        separator
+    />
 
-    @if (! $anggota)
-        <div class="bg-yellow-50 border border-yellow-200 rounded-xl p-6 text-center">
-            <x-mary-icon name="o-exclamation-triangle" class="size-10 text-yellow-500 mx-auto mb-3" />
-            <p class="text-gray-700 font-medium">Akun Anda belum terhubung ke data anggota koperasi.</p>
-            <p class="text-sm text-gray-500 mt-1">Silakan hubungi admin untuk menghubungkan akun Anda.</p>
+    @if (! $this->anggota)
+        <div class="rounded-2xl border border-warning/30 bg-warning/10 p-8 text-center flex flex-col items-center justify-center">
+            <div class="bg-warning/20 p-4 rounded-full mb-4">
+                <x-mary-icon name="o-exclamation-triangle" class="size-10 text-warning" />
+            </div>
+            <h3 class="text-lg font-bold text-base-content/80">{{ __('Akun Belum Terhubung') }}</h3>
+            <p class="text-sm text-base-content/60 mt-1 max-w-md">
+                {{ __('Akun Anda belum terhubung ke data anggota koperasi. Silakan hubungi admin untuk melakukan sinkronisasi data.') }}
+            </p>
         </div>
     @elseif ($pinjamans->isEmpty())
-        <div class="bg-white border border-gray-200 rounded-xl p-8 text-center text-gray-400 text-sm">
-            Tidak ada data pinjaman.
+        <div class="rounded-2xl border-2 border-dashed border-base-content/10 bg-base-100/50 py-16 flex flex-col items-center justify-center text-center">
+            <div class="bg-base-200 p-4 rounded-full mb-4">
+                <x-mary-icon name="o-document-text" class="size-8 text-base-content/40" />
+            </div>
+            <h3 class="text-lg font-bold text-base-content/70">{{ __('Tidak ada data pinjaman') }}</h3>
+            <p class="text-sm text-base-content/50 mt-1">{{ __('Anda belum memiliki riwayat pinjaman di koperasi ini.') }}</p>
         </div>
     @else
-        <div class="space-y-6">
+        <div class="space-y-8">
             @foreach ($pinjamans as $pinjaman)
-                <div class="bg-white border border-gray-200 rounded-xl shadow-sm overflow-hidden">
-                    <div class="p-5 flex flex-col md:flex-row gap-4 justify-between">
-                        <div>
-                            <p class="text-[11px] font-bold text-gray-400 uppercase tracking-wider">Pinjaman</p>
-                            <p class="text-xl font-black text-gray-800 mt-1">
-                                Rp {{ number_format($pinjaman->jumlah_pinjaman, 0, ',', '.') }}
-                            </p>
-                            <p class="text-xs text-gray-500 mt-1">
-                                {{ \Carbon\Carbon::parse($pinjaman->tanggal_pinjaman)->translatedFormat('d M Y') }}
-                                &mdash; {{ $pinjaman->tenor }} bulan
-                            </p>
+                <div class="rounded-2xl border border-base-content/10 bg-base-100 overflow-hidden shadow-sm hover:border-base-content/20 transition-colors">
+                    
+                    {{-- Header Ringkasan --}}
+                    <div class="p-6 bg-base-200/30 flex flex-col md:flex-row justify-between items-start md:items-center gap-6 border-b border-base-content/5">
+                        <div class="flex items-start gap-4">
+                            <div class="bg-primary/10 p-3 rounded-xl hidden sm:block mt-1">
+                                <x-mary-icon name="o-banknotes" class="size-6 text-primary" />
+                            </div>
+                            <div>
+                                <div class="text-[10px] font-bold text-base-content/50 uppercase tracking-widest mb-1">Total Pinjaman</div>
+                                <div class="text-2xl font-black text-primary">
+                                    Rp {{ number_format((float) $pinjaman->jumlah_pinjaman, 0, ',', '.') }}
+                                </div>
+                                <div class="text-xs font-medium text-base-content/50 mt-1.5 flex items-center gap-1.5">
+                                    <x-mary-icon name="o-calendar" class="size-3.5" />
+                                    {{ \Carbon\Carbon::parse($pinjaman->tanggal_pencairan ?? $pinjaman->created_at)->translatedFormat('d M Y') }} 
+                                    <span class="mx-1">•</span> 
+                                    Tenor: {{ $pinjaman->tenor_bulan }} Bulan
+                                </div>
+                            </div>
                         </div>
-                        <div class="text-right">
-                            <p class="text-[11px] font-bold text-gray-400 uppercase tracking-wider">Sisa</p>
-                            <p class="text-xl font-black text-gray-800 mt-1">
-                                Rp {{ number_format($pinjaman->sisa_pinjaman, 0, ',', '.') }}
-                            </p>
-                            <span @class([
-                                'px-2 py-0.5 rounded-full text-xs font-semibold mt-1 inline-block',
-                                'bg-green-100 text-green-700' => $pinjaman->status === 'lunas',
-                                'bg-blue-100 text-blue-700' => $pinjaman->status === 'berjalan',
-                                'bg-gray-100 text-gray-600' => ! in_array($pinjaman->status, ['lunas', 'berjalan']),
-                            ])>{{ ucfirst($pinjaman->status) }}</span>
+
+                        <div class="text-left md:text-right w-full md:w-auto p-4 md:p-0 bg-base-100 md:bg-transparent rounded-xl border md:border-none border-base-content/5">
+                            <div class="text-[10px] font-bold text-base-content/50 uppercase tracking-widest mb-1">Sisa Pembayaran</div>
+                            <div class="text-xl font-black text-base-content/80">
+                                Rp {{ number_format((float) $pinjaman->sisa_pinjaman, 0, ',', '.') }}
+                            </div>
+                            <div class="mt-2">
+                                @if (strtolower($pinjaman->status) === 'lunas')
+                                    <span class="inline-flex items-center px-2.5 py-1 rounded-md text-[11px] font-bold bg-success/10 text-success border border-success/20 uppercase tracking-wider">
+                                        <x-mary-icon name="o-check-circle" class="size-3.5 mr-1" /> Lunas
+                                    </span>
+                                @else
+                                    <span class="inline-flex items-center px-2.5 py-1 rounded-md text-[11px] font-bold bg-info/10 text-info border border-info/20 uppercase tracking-wider">
+                                        <x-mary-icon name="o-arrow-path" class="size-3.5 mr-1" /> {{ ucfirst($pinjaman->status) }}
+                                    </span>
+                                @endif
+                            </div>
                         </div>
                     </div>
 
+                    {{-- Tabel Riwayat Pembayaran --}}
                     @if ($pinjaman->angsurans && $pinjaman->angsurans->isNotEmpty())
-                        <div class="border-t border-gray-100 overflow-x-auto">
-                            <table class="w-full text-sm">
-                                <thead class="bg-gray-50 text-gray-500 uppercase text-[11px] tracking-wider">
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-sm text-left">
+                                <thead class="bg-base-100 border-b border-base-content/10">
                                     <tr>
-                                        <th class="px-5 py-2 text-left">Ke-</th>
-                                        <th class="px-5 py-2 text-left">Jatuh Tempo</th>
-                                        <th class="px-5 py-2 text-right">Jumlah</th>
-                                        <th class="px-5 py-2 text-left">Status</th>
-                                        <th class="px-5 py-2 text-left">Dibayar</th>
+                                        <th class="px-6 py-4 font-bold text-base-content/50 uppercase tracking-wider text-[10px]">Angsuran Ke-</th>
+                                        <th class="px-6 py-4 font-bold text-base-content/50 uppercase tracking-wider text-[10px]">Tanggal Bayar</th>
+                                        <th class="px-6 py-4 font-bold text-base-content/50 uppercase tracking-wider text-[10px] text-right">Jumlah Bayar</th>
+                                        <th class="px-6 py-4 font-bold text-base-content/50 uppercase tracking-wider text-[10px] text-center">Status</th>
                                     </tr>
                                 </thead>
-                                <tbody class="divide-y divide-gray-100">
+                                <tbody class="divide-y divide-base-content/5">
                                     @foreach ($pinjaman->angsurans as $angsuran)
-                                        <tr class="hover:bg-gray-50">
-                                            <td class="px-5 py-2 text-gray-600">{{ $angsuran->ke }}</td>
-                                            <td class="px-5 py-2 text-gray-600">
-                                                {{ \Carbon\Carbon::parse($angsuran->tanggal_jatuh_tempo)->translatedFormat('d M Y') }}
+                                        <tr class="hover:bg-base-content/[0.02] transition-colors {{ $loop->even ? 'bg-base-content/[0.01]' : '' }}">
+                                            
+                                            <td class="px-6 py-4 font-bold text-base-content/70 whitespace-nowrap">
+                                                {{ $angsuran->angsuran_ke }} <span class="text-base-content/40 font-normal text-xs ml-1">/ {{ $pinjaman->tenor_bulan }}</span>
                                             </td>
-                                            <td class="px-5 py-2 text-right font-medium">
-                                                Rp {{ number_format($angsuran->jumlah_angsuran, 0, ',', '.') }}
+                                            
+                                            <td class="px-6 py-4 font-medium text-base-content/80 whitespace-nowrap">
+                                                {{ \Carbon\Carbon::parse($angsuran->tanggal_bayar)->translatedFormat('d M Y') }}
                                             </td>
-                                            <td class="px-5 py-2">
-                                                <span @class([
-                                                    'px-2 py-0.5 rounded-full text-xs font-semibold',
-                                                    'bg-green-100 text-green-700' => $angsuran->status === 'lunas',
-                                                    'bg-yellow-100 text-yellow-700' => $angsuran->status === 'belum',
-                                                ])>{{ ucfirst($angsuran->status) }}</span>
+                                            
+                                            <td class="px-6 py-4 text-right tabular-nums whitespace-nowrap">
+                                                <span class="font-bold text-success">
+                                                    Rp {{ number_format((float) $angsuran->jumlah_bayar, 0, ',', '.') }}
+                                                </span>
                                             </td>
-                                            <td class="px-5 py-2 text-gray-500 text-xs">
-                                                {{ $angsuran->tanggal_bayar ? \Carbon\Carbon::parse($angsuran->tanggal_bayar)->translatedFormat('d M Y') : '-' }}
+                                            
+                                            <td class="px-6 py-4 text-center whitespace-nowrap">
+                                                <span class="inline-flex items-center px-2 py-1 rounded text-[11px] font-bold bg-success/10 text-success border border-success/20">
+                                                    Berhasil
+                                                </span>
                                             </td>
+                                            
                                         </tr>
                                     @endforeach
                                 </tbody>
                             </table>
+                        </div>
+                    @else
+                        <div class="p-6 text-center text-sm text-base-content/40 italic">
+                            Belum ada riwayat pembayaran untuk pinjaman ini.
                         </div>
                     @endif
                 </div>
             @endforeach
         </div>
     @endif
-</div>
+</section>

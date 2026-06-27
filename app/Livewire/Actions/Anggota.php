@@ -124,23 +124,6 @@ class Anggota extends Component
 
     private function generateNomorAnggota(): string
     {
-        /*
-         * WAJIB pakai withTrashed() karena model KoperasiAnggota menggunakan
-         * SoftDeletes. Tanpa withTrashed(), anggota yang sudah dihapus
-         * (deleted_at IS NOT NULL) tidak ikut dihitung, sehingga nomor yang
-         * pernah dipakai bisa dihasilkan ulang → UniqueConstraintViolationException.
-         *
-         * Contoh skenario error:
-         *   1. KP001 dibuat, lalu dihapus (soft-delete)
-         *   2. generateNomorAnggota() tidak menemukan record apapun
-         *   3. Mengembalikan 'KP001' → duplicate entry error
-         *
-         * Dengan withTrashed(), semua nomor yang pernah terpakai ikut
-         * dipertimbangkan sehingga nomor baru selalu unik.
-         *
-         * Sorting dilakukan di DB level (CAST ke UNSIGNED INT) agar efisien
-         * dan tidak perlu tarik semua record ke PHP dulu.
-         */
         $anggotaTerakhir = KoperasiAnggota::withTrashed()
             ->where('nomor_anggota', 'like', 'KP%')
             ->orderByRaw('CAST(SUBSTRING(nomor_anggota, 3) AS UNSIGNED) DESC')
@@ -160,18 +143,18 @@ class Anggota extends Component
     {
         $this->validate([
             'nama' => 'required|string|max:255',
-            /*
-             * Validasi unique no_ktp: tambahkan ',NULL,id,deleted_at,NULL'
-             * agar rule ini hanya memeriksa record yang belum di-soft-delete.
-             * Tanpa ini, mendaftarkan ulang anggota yang pernah dihapus
-             * dengan KTP yang sama akan selalu gagal walaupun seharusnya boleh.
-             */
             'no_ktp' => 'required|string|unique:koperasi_anggota,no_ktp,NULL,id,deleted_at,NULL',
             'telepon' => 'required|string|max:20',
             'alamat' => 'required|string',
         ]);
 
         DB::transaction(function () {
+            // [BARU] Hapus permanen data dengan NIK yang sama jika ada di "tong sampah" (soft deleted)
+            $trashedMember = KoperasiAnggota::onlyTrashed()->where('no_ktp', $this->no_ktp)->first();
+            if ($trashedMember) {
+                $trashedMember->forceDelete();
+            }
+
             $anggota = KoperasiAnggota::create([
                 'user_id' => $this->userId ?: null,
                 'nomor_anggota' => $this->generateNomorAnggota(),
@@ -232,6 +215,12 @@ class Anggota extends Component
             'telepon' => 'required|string|max:20',
             'alamat' => 'required|string',
         ]);
+
+        // [BARU] Hapus permanen jika NIK yang diedit kebetulan sama dengan NIK di tong sampah
+        $trashedMember = KoperasiAnggota::onlyTrashed()->where('no_ktp', $this->no_ktp)->first();
+        if ($trashedMember) {
+            $trashedMember->forceDelete();
+        }
 
         $member = KoperasiAnggota::findOrFail($this->editId);
         $oldUserId = $member->user_id;
@@ -324,6 +313,9 @@ class Anggota extends Component
                 'status' => 'keluar',
                 'tanggal_keluar' => now(),
             ]);
+            // Nol-kan semua saldo simpanan anggota yang keluar
+\App\Models\KoperasiSimpananSaldo::where('koperasi_anggota_id', $member->id)
+    ->update(['saldo' => 0]);
 
             // Isi user_id pengurus yang memproses (sebelumnya selalu NULL).
             KoperasiAnggotaKeluar::create([

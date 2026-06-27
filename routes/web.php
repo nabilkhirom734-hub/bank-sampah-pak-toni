@@ -2,8 +2,13 @@
 
 use App\Models\Article;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Schema; // Wajib ditambahkan untuk perbaikan DB
+use Illuminate\Database\Schema\Blueprint; // Wajib ditambahkan untuk perbaikan DB
 
 Route::view('/', 'welcome')->name('home');
+
+// PENCEGAH NYASAR KE /HOME BAWAAN LARAVEL
+Route::redirect('/home', '/dashboard');
 
 Route::view('/edukasi', 'public.edukasi-index')->name('public.edukasi.index');
 Route::get('/edukasi/{article:slug}', function (Article $article) {
@@ -28,19 +33,59 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('dashboard', function () {
         $user = auth()->user();
 
-        if ($user->isStaff()) {
+        // ===============================================================
+        // POLISI LALU LINTAS: MENGGUNAKAN FUNGSI isAdmin() BAWAAN SISTEM
+        // ===============================================================
+        if ($user && method_exists($user, 'isAdmin') && $user->isAdmin()) {
             return redirect()->route('admin.dashboard');
         }
 
-        if ($user->isNasabah()) {
-            return redirect()->route('nasabah.saldo');
+        // ===============================================================
+        // LOGIKA UNTUK NASABAH / USER BIASA
+        // ===============================================================
+        $balance       = $user?->balance;
+        $saldoTersedia = (float) ($balance?->saldo_tersedia ?? 0);
+        $saldoTertahan = (float) ($balance?->saldo_tertahan ?? 0);
+        $points        = (int)   ($balance?->points ?? 0);
+        $totalBerat    = (float) \App\Models\SavingTransaction::where('user_id', $user->id)->sum('total_weight');
+
+        $recentSavings = \App\Models\SavingTransaction::with('items')
+            ->where('user_id', $user->id)
+            ->orderByDesc('transacted_at')
+            ->limit(5)
+            ->get();
+
+        $chartData = collect();
+        for ($i = 5; $i >= 0; $i--) {
+            $month = now()->subMonths($i);
+            $row = \App\Models\SavingTransaction::where('user_id', $user->id)
+                ->whereBetween('transacted_at', [
+                    $month->copy()->startOfMonth(),
+                    $month->copy()->endOfMonth()
+                ])
+                ->selectRaw('COALESCE(SUM(total_value),0) as nilai, COALESCE(SUM(total_weight),0) as berat')
+                ->first();
+            $chartData->push([
+                'label' => $month->translatedFormat('M Y'),
+                'nilai' => (float) $row->nilai,
+                'berat' => (float) $row->berat,
+            ]);
         }
 
-        if ($user->isKoperasi()) {
-            return redirect()->route('koperasi.member.simpanan');
-        }
+        $anggota          = $user?->koperasiAnggota;
+        $isMember         = $anggota !== null;
+        $totalSimpanan    = $isMember ? $anggota->total_simpanan : 0;
+        $saldoSukarela    = $isMember ? $anggota->saldo_sukarela : 0;
+        $sisaPinjaman     = $isMember ? $anggota->sisa_pinjaman : 0;
+        $pinjamanBerjalan = $isMember ? $anggota->pinjamans()->where('status', 'berjalan')->count() : 0;
+        $pinjamanTerakhir = $isMember ? $anggota->pinjamans()->latest('tanggal_pengajuan')->first() : null;
 
-        return redirect()->route('nasabah.saldo');
+        return view('pages.user.dashboard', compact(
+            'saldoTersedia', 'saldoTertahan', 'points', 'totalBerat',
+            'recentSavings', 'chartData',
+            'isMember', 'anggota', 'totalSimpanan', 'saldoSukarela',
+            'sisaPinjaman', 'pinjamanBerjalan', 'pinjamanTerakhir'
+        ));
     })->name('dashboard');
 
     // Nasabah Bank Sampah
@@ -95,14 +140,25 @@ Route::middleware(['auth', 'verified', 'role:admin,owner'])
             Route::get('dashboard', \App\Livewire\Actions\Dashboard::class)->name('dashboard');
             Route::get('anggota', \App\Livewire\Actions\Anggota::class)->name('anggota');
             Route::get('simpanan', \App\Livewire\Actions\Simpanan::class)->name('simpanan');
-            
-            // Rute Penarikan Sukarela ditambahkan di sini
             Route::get('penarikan-sukarela', \App\Livewire\Actions\PenarikanSukarela::class)->name('penarikan-sukarela');
-            
             Route::get('pinjaman', \App\Livewire\Actions\Pinjaman::class)->name('pinjaman'); 
             Route::get('laporan', \App\Livewire\Actions\Laporan::class)->name('laporan');
             Route::get('pengaturan', \App\Livewire\Actions\Pengaturan::class)->name('pengaturan');
         });
     });
+
+// =========================================================
+// ROUTE SEMENTARA UNTUK MEMPERBAIKI DATABASE (TAMBAH NIK)
+// =========================================================
+Route::get('/perbaiki-db', function () {
+    if (!Schema::hasColumn('users', 'nik')) {
+        Schema::table('users', function (Blueprint $table) {
+            $table->string('nik', 16)->nullable()->after('email')->unique();
+        });
+        return 'BERHASIL: Kolom NIK sudah sukses ditambahkan ke tabel users! Silakan kembali ke halaman web Anda.';
+    }
+    
+    return 'AMAN: Kolom NIK ternyata sudah ada di database ini. Silakan kembali ke halaman web Anda.';
+});
 
 require __DIR__.'/settings.php';
