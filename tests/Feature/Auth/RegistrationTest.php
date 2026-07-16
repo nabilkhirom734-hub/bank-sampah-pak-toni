@@ -31,6 +31,10 @@ class RegistrationTest extends TestCase
             'email' => 'test@example.com',
             'password' => 'password',
             'password_confirmation' => 'password',
+            'phone' => '081298765432',
+            'address' => 'Jl. Mawar 5',
+            'roles' => ['nasabah'],
+            'nik' => '3201234567890098',
         ]);
 
         $response->assertSessionHasNoErrors()

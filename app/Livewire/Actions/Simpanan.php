@@ -222,10 +222,12 @@ class Simpanan extends Component
         // Query riwayat transaksi
         $transactions = KoperasiSimpananTransaksi::with(['anggota', 'user'])
             ->when($this->search, function ($q) {
-                $q->whereHas('anggota', function ($sub) {
-                    $sub->where('nama', 'like', '%'.$this->search.'%')
-                        ->orWhere('nomor_anggota', 'like', '%'.$this->search.'%');
-                })->orWhere('nomor_transaksi', 'like', '%'.$this->search.'%');
+                $q->where(function ($group) {
+                    $group->whereHas('anggota', function ($sub) {
+                        $sub->where('nama', 'like', '%'.$this->search.'%')
+                            ->orWhere('nomor_anggota', 'like', '%'.$this->search.'%');
+                    })->orWhere('nomor_transaksi', 'like', '%'.$this->search.'%');
+                });
             })
             ->when($this->jenisFilter, fn ($q) => $q->where('jenis_simpanan', $this->jenisFilter))
             ->when($this->tipeFilter, fn ($q) => $q->where('tipe', $this->tipeFilter))

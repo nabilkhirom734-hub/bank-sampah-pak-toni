@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Admin;
 
-use App\Enums\UserRole;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
@@ -59,9 +58,11 @@ class NasabahManagementTest extends TestCase
             'email' => 'nia@banksampah.test',
             'name' => 'Nia Nasabah',
             'phone' => '08123456789',
-            'role' => UserRole::Nasabah->value,
             'is_member' => true,
         ]);
+
+        $nasabah = User::where('email', 'nia@banksampah.test')->firstOrFail();
+        $this->assertTrue($nasabah->isNasabah());
     }
 
     public function test_creating_member_requires_join_date(): void

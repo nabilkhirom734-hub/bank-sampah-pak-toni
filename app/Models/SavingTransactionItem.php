@@ -21,6 +21,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'price_per_unit_snapshot',
     'quantity',
     'subtotal',
+    'berat_bersih',
+    'catatan_qc',
 ])]
 class SavingTransactionItem extends Model
 {

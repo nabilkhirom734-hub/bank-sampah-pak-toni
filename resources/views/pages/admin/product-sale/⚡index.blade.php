@@ -30,6 +30,8 @@ new #[Title('Penjualan Produk')] class extends Component {
     {
         return [
             ['key' => 'transacted_at_label', 'label' => __('Tanggal'), 'class' => 'hidden md:table-cell w-32 whitespace-nowrap', 'sortable' => false],
+            ['key' => 'sale_time_label', 'label' => __('Jam'), 'class' => 'hidden md:table-cell w-20 whitespace-nowrap', 'sortable' => false],
+            ['key' => 'channel_label', 'label' => __('Channel'), 'class' => 'hidden lg:table-cell w-24 whitespace-nowrap', 'sortable' => false],
             ['key' => 'buyer_label', 'label' => __('Pembeli'), 'class' => 'w-52', 'sortable' => false],
             ['key' => 'items_label', 'label' => __('Produk'), 'class' => 'w-64 max-w-xs', 'sortable' => false],
             ['key' => 'total_value_label', 'label' => __('Total'), 'class' => 'w-32 whitespace-nowrap', 'sortable' => false],
@@ -74,6 +76,8 @@ new #[Title('Penjualan Produk')] class extends Component {
         return [
             ['id' => 'paid', 'name' => __('Lunas')],
             ['id' => 'pending', 'name' => __('Belum lunas')],
+            ['id' => 'expired', 'name' => __('Kedaluwarsa')],
+            ['id' => 'cancelled', 'name' => __('Dibatalkan')],
         ];
     }
 
@@ -173,8 +177,27 @@ new #[Title('Penjualan Produk')] class extends Component {
             @scope('cell_transacted_at_label', $row)
                 <div class="text-xs font-medium text-base-content/70">
                     {{ $row->transacted_at->format('d M Y') }}
-                    <div class="text-[11px] text-base-content/40">{{ $row->transacted_at->format('H:i') }}</div>
                 </div>
+            @endscope
+
+            @scope('cell_sale_time_label', $row)
+                <div class="text-xs font-medium text-base-content/70">
+                    {{ $row->sale_time ? $row->sale_time->format('H:i') : '-' }}
+                </div>
+            @endscope
+
+            @scope('cell_channel_label', $row)
+                @if ($row->sale_channel === 'online')
+                    <span class="inline-flex items-center gap-1 w-fit px-2.5 py-1 rounded-full text-xs font-semibold bg-info/10 text-info border border-info/20">
+                        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+                        Online
+                    </span>
+                @else
+                    <span class="inline-flex items-center gap-1 w-fit px-2.5 py-1 rounded-full text-xs font-semibold bg-base-200 text-base-content/60 border border-base-300">
+                        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+                        Offline
+                    </span>
+                @endif
             @endscope
 
             @scope('cell_buyer_label', $row)
@@ -225,6 +248,16 @@ new #[Title('Penjualan Produk')] class extends Component {
                         <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
                         {{ __('Lunas') }}
                     </span>
+                @elseif ($row->payment_status === 'expired')
+                    <span class="inline-flex items-center gap-1 w-fit px-2.5 py-1 rounded-full text-xs font-semibold bg-base-300/50 text-base-content/50 border border-base-300">
+                        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+                        {{ __('Kedaluwarsa') }}
+                    </span>
+                @elseif ($row->payment_status === 'cancelled')
+                    <span class="inline-flex items-center gap-1 w-fit px-2.5 py-1 rounded-full text-xs font-semibold bg-error/10 text-error border border-error/20">
+                        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+                        {{ __('Dibatalkan') }}
+                    </span>
                 @else
                     <span class="inline-flex items-center gap-1 w-fit px-2.5 py-1 rounded-full text-xs font-semibold bg-warning/10 text-warning border border-warning/20">
                         <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
@@ -247,6 +280,8 @@ new #[Title('Penjualan Produk')] class extends Component {
                         <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/></svg>
                     @elseif ($method === 'qris')
                         <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM21 14v3M14 21h3M18 18h3v3"/></svg>
+                    @elseif ($method === 'midtrans')
+                        <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
                     @else
                         <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 1l4 4-4 4M3 11V9a4 4 0 0 1 4-4h14M7 23l-4-4 4-4M21 13v2a4 4 0 0 1-4 4H3"/></svg>
                     @endif

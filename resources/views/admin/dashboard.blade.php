@@ -4,6 +4,7 @@
     use App\Models\SedekahTransaction;
     use App\Models\User;
     use App\Models\WasteCategory;
+    use App\Models\WithdrawalRequest;
     use Illuminate\Support\Facades\DB;
 
     // ── 1. KONTROL NASABAH & SALDO UTAMA ──
@@ -12,6 +13,7 @@
     $totalTertahan = (float) Balance::sum('saldo_tertahan');
     $totalTersedia = (float) Balance::sum('saldo_tersedia');
     $totalSaldo    = $totalTertahan + $totalTersedia;
+    $totalDicairkan = (float) WithdrawalRequest::sum('amount');
 
     $thisMonth    = now()->startOfMonth();
     $lastMonth    = now()->subMonth()->startOfMonth();
@@ -400,6 +402,13 @@
                                 <span style="font-size:14px; font-weight:800; color:var(--g800);">{{ $rupiah($totalTersedia) }}</span>
                             </div>
                             <div style="font-size:11px; color:var(--g700);">Siap dicairkan nasabah</div>
+                        </div>
+                        <div style="padding:16px; border-radius:12px; border:1px solid var(--bord); border-left:4px solid var(--muted); background:var(--surf);">
+                            <div class="flex justify-between items-center mb-1">
+                                <span style="font-size:13px; font-weight:600; color:var(--muted);">Total Dicairkan</span>
+                                <span style="font-size:14px; font-weight:800; color:var(--txt);">{{ $rupiah($totalDicairkan) }}</span>
+                            </div>
+                            <div style="font-size:11px; color:var(--muted);">Akumulasi seluruh pencairan</div>
                         </div>
                     </div>
                 </div>

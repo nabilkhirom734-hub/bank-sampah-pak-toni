@@ -9,7 +9,16 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['user_id', 'total_weight', 'total_value', 'points_awarded', 'notes', 'created_by', 'transacted_at'])]
+#[Fillable([
+    'user_id',
+    'total_weight',
+    'total_value',
+    'points_awarded',
+    'status',
+    'notes',
+    'created_by',
+    'transacted_at',
+])]
 class SavingTransaction extends Model
 {
     /** @use HasFactory<SavingTransactionFactory> */

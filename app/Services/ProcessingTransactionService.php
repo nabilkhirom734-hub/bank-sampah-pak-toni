@@ -67,6 +67,9 @@ class ProcessingTransactionService
                 $preparedOutputs[] = ['product' => $product, 'quantity' => $quantity];
             }
 
+            // Batasi jenis bahan sesuai resep (BOM) tiap produk output.
+            $this->assertMaterialsAllowed($preparedInputs, $preparedOutputs);
+
             $transaction = ProcessingTransaction::create([
                 'total_input_weight' => $totalInputWeight,
                 'notes' => $notes,
@@ -118,5 +121,36 @@ class ProcessingTransactionService
 
             return $transaction->load('inputs', 'outputs');
         });
+    }
+
+    /**
+     * Memastikan setiap bahan input diperbolehkan oleh resep (BOM) tiap produk
+     * output yang dibatasi. Produk tanpa resep di config tidak dibatasi.
+     *
+     * @param  array<int, array{item: WasteItem, quantity: float}>  $preparedInputs
+     * @param  array<int, array{product: Product, quantity: float}>  $preparedOutputs
+     */
+    private function assertMaterialsAllowed(array $preparedInputs, array $preparedOutputs): void
+    {
+        $recipes = (array) config('banksampah.production_recipes', []);
+
+        foreach ($preparedOutputs as $out) {
+            $product = $out['product'];
+            $allowed = $recipes[$product->name] ?? null;
+
+            if ($allowed === null) {
+                continue; // Produk tanpa resep: bebas bahan.
+            }
+
+            $allowed = array_map('strval', $allowed);
+
+            foreach ($preparedInputs as $in) {
+                if (! in_array($in['item']->code, $allowed, true)) {
+                    throw new InvalidArgumentException(
+                        "Bahan {$in['item']->name} tidak diperbolehkan untuk produk {$product->name}."
+                    );
+                }
+            }
+        }
     }
 }

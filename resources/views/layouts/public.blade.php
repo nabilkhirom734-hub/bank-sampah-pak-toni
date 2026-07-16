@@ -16,6 +16,13 @@
     <link href="https://fonts.bunny.net/css?family=lato:400,500,700,900" rel="stylesheet" />
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+
+    {{-- Midtrans Snap.js — hanya dimuat jika client key tersedia --}}
+    @if(config('midtrans.client_key'))
+        <script type="text/javascript"
+            src="{{ config('midtrans.snap_url') }}"
+            data-client-key="{{ config('midtrans.client_key') }}"></script>
+    @endif
 </head>
 <body class="flex min-h-screen flex-col font-sans antialiased bg-base-200 text-base-content">
 

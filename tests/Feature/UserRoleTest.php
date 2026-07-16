@@ -15,7 +15,7 @@ class UserRoleTest extends TestCase
     {
         $user = User::factory()->create();
 
-        $this->assertSame(UserRole::Nasabah, $user->role);
+        $this->assertContains(UserRole::Nasabah->value, $user->roles);
         $this->assertTrue($user->isNasabah());
     }
 
@@ -41,9 +41,13 @@ class UserRoleTest extends TestCase
             'email' => 'siti@banksampah.test',
             'password' => 'Password123!',
             'password_confirmation' => 'Password123!',
+            'phone' => '081234567890',
+            'address' => 'Jl. Melati 12',
+            'roles' => ['nasabah'],
+            'nik' => '3201234567890099',
         ])->assertRedirect();
 
         $user = User::where('email', 'siti@banksampah.test')->firstOrFail();
-        $this->assertSame(UserRole::Nasabah, $user->role);
+        $this->assertContains(UserRole::Nasabah->value, $user->roles);
     }
 }

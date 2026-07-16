@@ -11,29 +11,43 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Fillable([
+    'midtrans_order_id',
+    'snap_token',
     'buyer_user_id',
     'buyer_name',
     'buyer_phone',
+    'buyer_email',
     'payment_method',
     'payment_status',
+    'sale_channel',
     'total_quantity',
     'total_value',
     'notes',
     'created_by',
     'transacted_at',
+    'sale_time',
+    'shipping_address',
+    'shipping_province',
+    'shipping_city',
+    'shipping_subdistrict',
+    'shipping_cost',
+    'shipping_courier',
+    'shipping_etd',
 ])]
 class ProductSale extends Model
 {
-    public const PAYMENT_METHODS = ['cash', 'transfer', 'qris'];
+    public const PAYMENT_METHODS = ['cash', 'transfer', 'qris', 'midtrans'];
 
-    public const PAYMENT_STATUSES = ['paid', 'pending'];
+    public const PAYMENT_STATUSES = ['paid', 'pending', 'expired', 'cancelled'];
 
     protected function casts(): array
     {
         return [
             'total_quantity' => 'decimal:3',
             'total_value' => 'decimal:2',
+            'shipping_cost' => 'decimal:2',
             'transacted_at' => 'datetime',
+            'sale_time' => 'datetime',
         ];
     }
 
@@ -60,5 +74,10 @@ class ProductSale extends Model
     public function scopePending(Builder $query): Builder
     {
         return $query->where('payment_status', 'pending');
+    }
+
+    public function scopeOnline(Builder $query): Builder
+    {
+        return $query->where('sale_channel', 'online');
     }
 }

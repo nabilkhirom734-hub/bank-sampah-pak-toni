@@ -53,7 +53,7 @@ class SavingManagementTest extends TestCase
         $this->actingAs($this->admin());
 
         Livewire::test('pages::admin.saving.index')
-            ->assertSee('Siti Aisyah');
+            ->assertSee('SITI AISYAH');
     }
 
     public function test_admin_can_create_transaction_via_form(): void

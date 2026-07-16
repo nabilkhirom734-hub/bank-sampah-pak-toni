@@ -14,6 +14,7 @@
         "laravel/framework": "^13.0",
         "laravel/tinker": "^3.0",
         "livewire/livewire": "*",
+        "midtrans/midtrans-php": "*",
         "robsontenorio/mary": "*"
     },
     "require-dev": {

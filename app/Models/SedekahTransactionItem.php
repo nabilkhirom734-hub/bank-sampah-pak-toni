@@ -18,6 +18,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'category_name_snapshot',
     'unit_snapshot',
     'quantity',
+    'berat_bersih',
+    'catatan_qc',
 ])]
 class SedekahTransactionItem extends Model
 {

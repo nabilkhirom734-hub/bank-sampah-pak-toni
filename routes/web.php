@@ -2,8 +2,6 @@
 
 use App\Models\Article;
 use Illuminate\Support\Facades\Route;
-use Illuminate\Support\Facades\Schema; // Wajib ditambahkan untuk perbaikan DB
-use Illuminate\Database\Schema\Blueprint; // Wajib ditambahkan untuk perbaikan DB
 
 Route::view('/', 'welcome')->name('home');
 
@@ -18,6 +16,23 @@ Route::get('/edukasi/{article:slug}', function (Article $article) {
 })->name('public.edukasi.show');
 
 Route::view('/merchandise', 'public.merchandise-index')->name('public.merchandise.index');
+
+// ─── Checkout Midtrans (publik, tanpa auth) ─────────────────────────────────
+Route::post('/checkout', [App\Http\Controllers\CheckoutController::class, 'store'])->name('checkout.store');
+
+// ─── Midtrans Webhook (tanpa CSRF — Midtrans mengirim POST langsung) ────────
+Route::post('/midtrans/notification', [App\Http\Controllers\MidtransWebhookController::class, 'handle'])
+    ->withoutMiddleware(\Illuminate\Foundation\Http\Middleware\VerifyCsrfToken::class)
+    ->name('midtrans.notification');
+
+// ─── RajaOngkir — API publik untuk halaman Merchandise (tanpa auth) ─────────
+// Dipisah dari route admin supaya halaman publik bisa mengakses tanpa login.
+Route::prefix('ongkir')->name('ongkir.')->group(function () {
+    Route::get('/provinsi', [App\Http\Controllers\RajaOngkirController::class, 'province'])->name('province');
+    Route::get('/kota/{id}', [App\Http\Controllers\RajaOngkirController::class, 'city'])->name('city');
+    Route::get('/kecamatan/{id}', [App\Http\Controllers\RajaOngkirController::class, 'subdistrict'])->name('subdistrict');
+    Route::post('/hitung', [App\Http\Controllers\RajaOngkirController::class, 'cost'])->name('cost');
+});
 
 // Custom OTP flow (replaces Fortify's link-based reset + verification).
 Route::middleware('guest')->group(function () {
@@ -134,7 +149,13 @@ Route::middleware(['auth', 'verified', 'role:admin,owner'])
         Route::livewire('artikel', 'pages::admin.article.index')->name('article.index');
         Route::livewire('tukar-poin', 'pages::admin.redemption.index')->name('redemption.index');
         Route::livewire('tukar-poin-saldo', 'pages::admin.point-cash-out.index')->name('point-cash-out.index');
-        
+        // Raja Ongkir (admin)
+        Route::prefix('rajaongkir')->group(function () {
+            Route::get('/province', [App\Http\Controllers\RajaOngkirController::class, 'province']);
+            Route::get('/city/{id}', [App\Http\Controllers\RajaOngkirController::class, 'city']);
+            Route::get('/subdistrict/{id}', [App\Http\Controllers\RajaOngkirController::class, 'subdistrict']);
+            Route::post('/cost', [App\Http\Controllers\RajaOngkirController::class, 'cost']);
+        });
         // Modul Koperasi
         Route::prefix('koperasi')->name('koperasi.')->group(function () {
             Route::get('dashboard', \App\Livewire\Actions\Dashboard::class)->name('dashboard');
@@ -146,19 +167,5 @@ Route::middleware(['auth', 'verified', 'role:admin,owner'])
             Route::get('pengaturan', \App\Livewire\Actions\Pengaturan::class)->name('pengaturan');
         });
     });
-
-// =========================================================
-// ROUTE SEMENTARA UNTUK MEMPERBAIKI DATABASE (TAMBAH NIK)
-// =========================================================
-Route::get('/perbaiki-db', function () {
-    if (!Schema::hasColumn('users', 'nik')) {
-        Schema::table('users', function (Blueprint $table) {
-            $table->string('nik', 16)->nullable()->after('email')->unique();
-        });
-        return 'BERHASIL: Kolom NIK sudah sukses ditambahkan ke tabel users! Silakan kembali ke halaman web Anda.';
-    }
-    
-    return 'AMAN: Kolom NIK ternyata sudah ada di database ini. Silakan kembali ke halaman web Anda.';
-});
 
 require __DIR__.'/settings.php';

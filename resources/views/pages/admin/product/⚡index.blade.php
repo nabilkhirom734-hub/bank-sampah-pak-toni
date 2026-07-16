@@ -28,6 +28,8 @@ new #[Title('Produk')] class extends Component {
 
     public string $points_cost = '0';
 
+    public ?string $kg_per_unit = null;
+
     public bool $is_active = true;
 
     public ?int $deletingId = null;
@@ -84,6 +86,7 @@ new #[Title('Produk')] class extends Component {
         $this->unit = $product->unit;
         $this->price = (string) $product->price;
         $this->points_cost = (string) (int) $product->points_cost;
+        $this->kg_per_unit = $product->kg_per_unit !== null ? (string) $product->kg_per_unit : null;
         $this->is_active = (bool) $product->is_active;
 
         $this->formModal = true;
@@ -91,6 +94,10 @@ new #[Title('Produk')] class extends Component {
 
     public function save(): void
     {
+        if ($this->kg_per_unit === '') {
+            $this->kg_per_unit = null;
+        }
+
         $validated = $this->validate();
 
         if ($this->editingId) {
@@ -133,7 +140,7 @@ new #[Title('Produk')] class extends Component {
 
     private function resetForm(): void
     {
-        $this->reset(['editingId', 'name', 'description', 'image', 'price']);
+        $this->reset(['editingId', 'name', 'description', 'image', 'price', 'kg_per_unit']);
         $this->points_cost = '0';
         $this->unit = 'pcs';
         $this->is_active = true;
@@ -282,6 +289,20 @@ new #[Title('Produk')] class extends Component {
                     required
                     class="input-bordered"
                 />
+
+                <div class="md:col-span-2">
+                    <x-mary-input
+                        wire:model="kg_per_unit"
+                        label="{{ __('Rasio Konversi (kg bahan → 1 unit)') }}"
+                        icon="o-arrow-path-rounded-square"
+                        type="number"
+                        step="0.0001"
+                        min="0.0001"
+                        placeholder="{{ __('Contoh: 3 (artinya 3 kg bahan baku menjadi 1 unit produk ini)') }}"
+                        hint="{{ __('Opsional. Dipakai untuk estimasi otomatis jumlah output di halaman Pengolahan Baru.') }}"
+                        class="input-bordered"
+                    />
+                </div>
 
                 <div class="md:col-span-2">
                     <x-mary-textarea wire:model="description" label="{{ __('Deskripsi Singkat') }}" placeholder="Tuliskan spesifikasi atau detail kegunaan produk..." rows="2" class="textarea-bordered" />

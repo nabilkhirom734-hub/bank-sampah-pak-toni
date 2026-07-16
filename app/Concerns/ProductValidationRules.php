@@ -26,6 +26,7 @@ trait ProductValidationRules
             'unit' => ['required', 'string', 'max:16'],
             'price' => ['required', 'numeric', 'min:0'],
             'points_cost' => ['required', 'integer', 'min:0'],
+            'kg_per_unit' => ['nullable', 'numeric', 'min:0.0001'],
             'is_active' => ['required', 'boolean'],
         ];
     }

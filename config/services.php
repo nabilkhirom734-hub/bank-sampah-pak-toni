@@ -35,4 +35,16 @@ return [
         ],
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | RajaOngkir (Komerce)
+    |--------------------------------------------------------------------------
+    |
+    | API key RajaOngkir. Base URL sudah di-hardcode di RajaOngkirController.
+    | Isi RAJAONGKIR_API_KEY di .env untuk mengaktifkan fitur hitung ongkir.
+    |
+    */
+    'rajaongkir' => [
+        'key' => env('RAJAONGKIR_API_KEY', ''),
+    ],
 ];

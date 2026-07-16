@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['user_id', 'donor_name', 'total_weight', 'notes', 'created_by', 'transacted_at'])]
+#[Fillable(['user_id', 'donor_name', 'total_weight', 'status', 'notes', 'created_by', 'transacted_at'])]
 class SedekahTransaction extends Model
 {
     /** @use HasFactory<SedekahTransactionFactory> */

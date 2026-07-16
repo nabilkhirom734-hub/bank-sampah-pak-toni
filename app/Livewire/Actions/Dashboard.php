@@ -8,6 +8,7 @@ use App\Models\KoperasiPinjaman;
 use App\Models\KoperasiSimpananSaldo;
 use Carbon\Carbon;
 use Carbon\CarbonPeriod;
+use Illuminate\Support\Facades\DB;
 use Livewire\Component;
 use Mary\Traits\Toast;
 
@@ -166,8 +167,12 @@ class Dashboard extends Component
             (float) ($simpananGroup['sukarela']->total ?? 0),
         ];
 
+        $dateFormatExpr = DB::connection()->getDriverName() === 'sqlite'
+            ? "strftime('%Y-%m', tanggal_transaksi)"
+            : 'DATE_FORMAT(tanggal_transaksi, "%Y-%m")';
+
         $kasData = KoperasiKasTransaksi::whereBetween('tanggal_transaksi', [$startDate, $endDate])
-            ->selectRaw('DATE_FORMAT(tanggal_transaksi, "%Y-%m") as bulan_tahun, tipe, SUM(jumlah) as total')
+            ->selectRaw($dateFormatExpr.' as bulan_tahun, tipe, SUM(jumlah) as total')
             ->groupBy('bulan_tahun', 'tipe')
             ->get();
 

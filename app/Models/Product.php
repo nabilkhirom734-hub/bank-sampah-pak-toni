@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
-#[Fillable(['name', 'slug', 'description', 'image', 'unit', 'price', 'points_cost', 'stock', 'is_active'])]
+#[Fillable(['name', 'slug', 'description', 'image', 'unit', 'price', 'points_cost', 'stock', 'is_active', 'kg_per_unit'])]
 class Product extends Model
 {
     /** @use HasFactory<ProductFactory> */
@@ -25,6 +25,7 @@ class Product extends Model
             'points_cost' => 'integer',
             'stock' => 'decimal:3',
             'is_active' => 'boolean',
+            'kg_per_unit' => 'decimal:4',
         ];
     }
 

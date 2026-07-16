@@ -98,12 +98,6 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->hasOne(KoperasiAnggota::class);
     }
 
-    // 2. PERBAIKAN: Tambahkan relasi ke Nasabah (Bank Sampah)
-    public function nasabah(): HasOne
-    {
-        return $this->hasOne(Nasabah::class); // Pastikan Anda memiliki class Model Nasabah
-    }
-
     // ==========================================
     // RELASI LAINNYA
     // ==========================================

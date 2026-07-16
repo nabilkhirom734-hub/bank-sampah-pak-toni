@@ -3,15 +3,23 @@
 namespace App\Livewire\KoperasiMember;
 
 use App\Models\KoperasiAnggota;
+use Illuminate\Support\Facades\Auth;
+use Livewire\Attributes\Computed;
 use Livewire\Component;
 
 class SimpananSaya extends Component
 {
-    public ?KoperasiAnggota $anggota = null;
-
-    public function mount(): void
+    /**
+     * Anggota koperasi milik user yang sedang login. Sengaja dibuat #[Computed]
+     * (bukan properti publik) supaya identitasnya diturunkan ulang dari
+     * Auth::id() setiap request dan tidak bisa di-rebind ke anggota lain lewat
+     * payload Livewire — mencegah kebocoran saldo/riwayat simpanan antar-anggota.
+     * Mengikuti pola aman yang sama seperti PinjamanSaya.
+     */
+    #[Computed]
+    public function anggota(): ?KoperasiAnggota
     {
-        $this->anggota = auth()->user()->koperasiAnggota;
+        return KoperasiAnggota::where('user_id', Auth::id())->first();
     }
 
     public function render()

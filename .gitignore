@@ -51,3 +51,14 @@ bank-sampah-vibe-code-laravel13-postgresql.md
 # OS
 .DS_Store
 Thumbs.db
+
+/storage/framework/sessions/*
+!/storage/framework/sessions/.gitignore
+/storage/framework/cache/data/*
+!/storage/framework/cache/data/.gitignore
+/storage/framework/views/*
+!/storage/framework/views/.gitignore
+*.stackdump
+production.php
+
+/storage/logs/*

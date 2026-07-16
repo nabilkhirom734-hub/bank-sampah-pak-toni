@@ -309,10 +309,12 @@ class Pinjaman extends Component
     {
         $pinjamans = KoperasiPinjamanModel::with(['anggota', 'user'])
             ->when($this->search, function ($q) {
-                $q->whereHas('anggota', function ($sub) {
-                    $sub->where('nama', 'like', '%'.$this->search.'%')
-                        ->orWhere('nomor_anggota', 'like', '%'.$this->search.'%');
-                })->orWhere('nomor_pinjaman', 'like', '%'.$this->search.'%');
+                $q->where(function ($group) {
+                    $group->whereHas('anggota', function ($sub) {
+                        $sub->where('nama', 'like', '%'.$this->search.'%')
+                            ->orWhere('nomor_anggota', 'like', '%'.$this->search.'%');
+                    })->orWhere('nomor_pinjaman', 'like', '%'.$this->search.'%');
+                });
             })
             ->when($this->statusFilter, fn ($q) => $q->where('status', $this->statusFilter))
             ->orderBy('created_at', 'desc')

@@ -6,7 +6,6 @@ use App\Concerns\PasswordValidationRules;
 use App\Concerns\ProfileValidationRules;
 use App\Enums\UserRole;
 use App\Models\User;
-use App\Models\Nasabah; // Pastikan Model Nasabah Bank Sampah di-import
 use App\Models\KoperasiAnggota;
 use App\Models\MemberCodeCounter;
 use App\Models\KoperasiSetting;
@@ -61,18 +60,7 @@ class CreateNewUser implements CreatesNewUsers
                 'roles' => $input['roles'], 
             ]);
 
-            // b. INTEGRASI 1: Pembuatan Profil Nasabah Bank Sampah
-            if (in_array(UserRole::Nasabah->value, $input['roles'])) {
-                Nasabah::create([
-                    'user_id' => $user->id,
-                    // Asumsi menggunakan format 'BS' untuk nasabah bank sampah
-                    'kode_nasabah' => MemberCodeCounter::generate('BS', 3) ?? 'BS-' . time(), 
-                    'status' => 'aktif',
-                    // Tambahkan kolom default lainnya jika tabel Nasabah Anda mewajibkannya
-                ]);
-            }
-
-            // c. INTEGRASI 2: Pembuatan Profil Anggota Koperasi
+            // b. INTEGRASI 2: Pembuatan Profil Anggota Koperasi
             if (in_array(UserRole::Koperasi->value, $input['roles'])) {
                 // Buat Data Anggota
                 $anggota = KoperasiAnggota::create([

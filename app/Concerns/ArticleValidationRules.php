@@ -24,8 +24,7 @@ trait ArticleValidationRules
             'excerpt' => ['nullable', 'string', 'max:500'],
             'content' => ['required', 'string'],
             'featured_image' => ['nullable', 'string', 'max:500'],
-            'images' => ['nullable', 'array'],
-            'images.*' => ['nullable', 'string', 'max:500'],
+            'images_text' => ['nullable', 'string'],
             'published_at' => ['nullable', 'date'],
         ];
     }

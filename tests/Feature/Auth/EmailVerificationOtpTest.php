@@ -90,6 +90,10 @@ class EmailVerificationOtpTest extends TestCase
             'email' => 'fresh@example.com',
             'password' => 'password-2024',
             'password_confirmation' => 'password-2024',
+            'phone' => '081211112222',
+            'address' => 'Jl. Kenanga 8',
+            'roles' => ['nasabah'],
+            'nik' => '3201234567890097',
         ])->assertRedirect();
 
         $this->assertDatabaseHas('users', ['email' => 'fresh@example.com']);
